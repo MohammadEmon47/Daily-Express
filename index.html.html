@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Express - Emon</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #f4f7fc;
+            --card-bg: #ffffff;
+            --primary: #6c5ce7;
+            --success: #00b894;
+            --danger: #d63031;
+            --text-main: #2d3436;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .app-card { width: 100%; max-width: 480px; background: var(--card-bg); border-radius: 30px; padding: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.08); }
+        
+        .user-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 45px; height: 45px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .user-name h2 { font-size: 18px; margin: 0; color: var(--text-main); }
+        .user-name p { font-size: 11px; margin: 0; color: #636e72; }
+        .brand-name { font-weight: 800; color: var(--primary); font-size: 18px; }
+        
+        .balance-card { 
+            background: linear-gradient(135deg, #6c5ce7, #8e44ad); 
+            color: white; border-radius: 25px; padding: 25px; text-align: center; margin-bottom: 25px;
+        }
+        .balance-card h1 { font-size: 36px; margin: 5px 0; }
+        .stats-row { display: flex; justify-content: space-around; margin-top: 15px; background: rgba(255,255,255,0.15); padding: 12px; border-radius: 15px; }
+        .stat-item span { font-weight: bold; font-size: 16px; }
+
+        .input-section { background: #f8f9fa; border-radius: 20px; padding: 20px; margin-bottom: 25px; border: 1px solid #eee; }
+        .form-group { margin-bottom: 12px; }
+        label { font-size: 12px; color: #636e72; margin-bottom: 5px; display: block; font-weight: bold; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 10px; box-sizing: border-box; font-size: 14px; outline: none; }
+        .submit-btn { width: 100%; padding: 15px; border: none; border-radius: 12px; background: var(--primary); color: white; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+
+        .chart-box { height: 220px; margin: 20px 0; }
+        .history-list { list-style: none; padding: 0; margin-top: 20px; max-height: 300px; overflow-y: auto; }
+        .item { background: #fff; border-radius: 15px; padding: 12px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #f1f2f6; }
+        .item.inc { border-left: 5px solid var(--success); }
+        .item.exp { border-left: 5px solid var(--danger); }
+        .del-btn { color: #dfe6e9; cursor: pointer; padding-left: 10px; transition: 0.2s; }
+        .del-btn:hover { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="user-header">
+        <div class="user-info">
+            <div class="user-avatar"><i class="fas fa-user"></i></div>
+            <div class="user-name">
+                <h2>স্বাগতম, Emon!</h2>
+                <p id="display-date"></p>
+            </div>
+        </div>
+        <div class="brand-name">Daily Express</div>
+    </div>
+
+    <div class="balance-card">
+        <small style="opacity: 0.8;">মোট ব্যালেন্স</small>
+        <h1 id="total-balance">৳০</h1>
+        <div class="stats-row">
+            <div class="stat-item"><small>আয়</small><br><span id="total-income">৳০</span></div>
+            <div class="stat-item"><small>ব্যয়</small><br><span id="total-expense">৳০</span></div>
+        </div>
+    </div>
+
+    <div class="input-section">
+        <div class="form-group">
+            <label>খাত নির্বাচন করুন</label>
+            <select id="cat-select">
+                <optgroup label="খাবার ও পানীয়">
+                    <option value="সকালের নাস্তা">সকালের নাস্তা</option>
+                    <option value="দুপুরের খাবার">দুপুরের খাবার</option>
+                    <option value="রাতের খাবার">রাতের খাবার</option>
+                    <option value="জলখাবার">জলখাবার/নাস্তা</option>
+                    <option value="চা-কফি">চা-কফি</option>
+                    <option value="বাজার খরচ">বাজার খরচ (Grocery)</option>
+                    <option value="বাইরের খাবার">রেস্টুরেন্ট/বাইরের খাবার</option>
+                </optgroup>
+                <optgroup label="দৈনিক জীবনযাপন">
+                    <option value="যাতায়াত">যাতায়াত (Transport)</option>
+                    <option value="মোবাইল রিচার্জ">মোবাইল রিচার্জ</option>
+                    <option value="ইন্টারনেট বিল">ইন্টারনেট/ওয়াইফাই বিল</option>
+                    <option value="ঘর ভাড়া">বাসা/ঘর ভাড়া</option>
+                    <option value="বিদ্যুৎ বিল">বিদ্যুৎ বিল</option>
+                    <option value="পানি/গ্যাস বিল">পানি ও গ্যাস বিল</option>
+                    <option value="লন্ড্রি/পরিষ্কার">লন্ড্রি ও পরিষ্কার</option>
+                    <option value="সেলুন/পার্লার">সেলুন/পার্লার</option>
+                </optgroup>
+                <optgroup label="স্বাস্থ্য ও সেবা">
+                    <option value="ওষুধ">ওষুধ (Medicine)</option>
+                    <option value="হাসপাতাল বিল">হাসপাতাল বিল</option>
+                    <option value="ডাক্তার ফি">ডাক্তার ভিজিট</option>
+                </optgroup>
+                <optgroup label="অন্যান্য খরচ">
+                    <option value="শপিং">শপিং (Shopping)</option>
+                    <option value="শিক্ষা">শিক্ষা ও বইপত্র</option>
+                    <option value="উপহার">উপহার (Gift)</option>
+                    <option value="ভ্রমণ">ভ্রমণ/ট্যুর</option>
+                    <option value="পরিবার">পরিবারকে সাহায্য</option>
+                    <option value="ঋণ পরিশোধ">ঋণ/কিস্তি পরিশোধ</option>
+                    <option value="দান">দান-সদকা</option>
+                    <option value="অন্যান্য">অন্যান্য খরচ</option>
+                </optgroup>
+                <optgroup label="আয় (টাকা যোগ হবে)">
+                    <option value="বেতন">বেতন (Salary)</option>
+                    <option value="বোনাস">বোনাস</option>
+                    <option value="টাকা ধার নেওয়া">টাকা ধার নেওয়া</option>
+                    <option value="অন্যান্য আয়">অন্যান্য আয়</option>
+                </optgroup>
+            </select>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group"><label>টাকার পরিমাণ</label><input type="number" id="amt" placeholder="৳"></div>
+            <div class="form-group"><label>তারিখ</label><input type="date" id="date-input"></div>
+        </div>
+        <button class="submit-btn" onclick="submitEntry()">হিসাব জমা দিন</button>
+    </div>
+
+    <div class="chart-box"><canvas id="mainChart"></canvas></div>
+    <h3 style="font-size: 15px; color: var(--text-main);">লেনদেন তালিকা</h3>
+    <div id="history" class="history-list"></div>
+</div>
+
+<script>
+    let entries = JSON.parse(localStorage.getItem('daily_express_data')) || [];
+    let myChart;
+    const dt = new Date();
+    document.getElementById('date-input').valueAsDate = dt;
+    document.getElementById('display-date').innerText = dt.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    function submitEntry() {
+        const amt = document.getElementById('amt');
+        const cat = document.getElementById('cat-select');
+        const date = document.getElementById('date-input');
+        if(!amt.value || amt.value <= 0) return alert('সঠিক পরিমাণ দিন');
+        
+        // ইনকাম লিস্টে 'টাকা ধার নেওয়া' যোগ করা হয়েছে
+        const incomeCats = ['বেতন', 'বোনাস', 'অন্যান্য আয়', 'টাকা ধার নেওয়া'];
+        const isIncome = incomeCats.includes(cat.value);
+        
+        const entry = { id: Date.now(), amount: isIncome ? +amt.value : -Math.abs(+amt.value), category: cat.value, date: date.value, type: isIncome ? 'inc' : 'exp' };
+        entries.push(entry);
+        localStorage.setItem('daily_express_data', JSON.stringify(entries));
+        amt.value = '';
+        render();
+    }
+
+    // ডিলিট করার আগে কনফার্মেশন চাওয়ার লজিক
+    function deleteEntry(id) {
+        if (confirm("আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?")) {
+            entries = entries.filter(e => e.id !== id);
+            localStorage.setItem('daily_express_data', JSON.stringify(entries));
+            render();
+        }
+    }
+
+    function render() {
+        const history = document.getElementById('history');
+        const balEl = document.getElementById('total-balance');
+        const incEl = document.getElementById('total-income');
+        const expEl = document.getElementById('total-expense');
+        history.innerHTML = '';
+        let total = 0, inc = 0, exp = 0;
+        entries.slice().reverse().forEach(e => {
+            total += e.amount;
+            if(e.amount > 0) inc += e.amount; else exp += Math.abs(e.amount);
+            const div = document.createElement('div');
+            div.className = `item ${e.type}`;
+            div.innerHTML = `<div><b>${e.category}</b><small style="font-size:10px;color:#b2bec3;">${e.date}</small></div>
+                <div style="display:flex;align-items:center"><span style="font-weight:bold;color:${e.amount > 0 ? '#00b894' : '#d63031'}">${e.amount > 0 ? '+' : '-'}৳${Math.abs(e.amount)}</span>
+                <i class="fas fa-trash-alt del-btn" onclick="deleteEntry(${e.id})"></i></div>`;
+            history.appendChild(div);
+        });
+        balEl.innerText = `৳${total.toLocaleString('bn-BD')}`;
+        incEl.innerText = `৳${inc.toLocaleString('bn-BD')}`;
+        expEl.innerText = `৳${exp.toLocaleString('bn-BD')}`;
+        updateChart();
+    }
+
+    function updateChart() {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        const expenses = entries.filter(e => e.amount < 0);
+        const catData = {};
+        expenses.forEach(e => catData[e.category] = (catData[e.category] || 0) + Math.abs(e.amount));
+        if(myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: Object.keys(catData), datasets: [{ data: Object.values(catData), backgroundColor: ['#6c5ce7', '#ff7675', '#fdcb6e', '#00b894', '#00cec9', '#a29bfe', '#fab1a0', '#e84393'], borderWidth: 0 }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }, cutout: '75%' }
+        });
+    }
+    render();
+</script>
+</body>
+</html>
